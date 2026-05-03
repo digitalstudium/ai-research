@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Архитектура Системы и MoE Модель</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        @keyframes pulse-glow {
+            0%, 100% { opacity: 0.6; filter: drop-shadow(0 0 5px rgba(217, 119, 6, 0.3)); }
+            50% { opacity: 1; filter: drop-shadow(0 0 15px rgba(217, 119, 6, 0.6)); }
+        }
+        .glow { animation: pulse-glow 3s infinite ease-in-out; }
+
+        .tab-btn {
+            padding: 0.5rem 1.25rem;
+            border-radius: 0.5rem;
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: #64748b;
+            background: transparent;
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+        .tab-btn:hover {
+            color: #334155;
+            background: #f1f5f9;
+        }
+        .tab-btn.active {
+            color: #4f46e5;
+            background: #eef2ff;
+            border-color: #c7d2fe;
+            font-weight: 600;
+        }
+        .tab-panel { display: none; }
+        .tab-panel.active { display: flex; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 h-screen overflow-hidden font-sans p-4">
+
+    <div class="max-w-7xl mx-auto flex flex-col h-[calc(100vh-2rem)]">
+        <header class="text-center mb-4 shrink-0">
+            <h1 class="text-3xl font-bold mb-1 text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-purple-600">
+                Визуализация работы MoE-модели на компьютере
+            </h1>
+            <p class="text-slate-500 text-sm">Схема взаимодействия компьютера и MoE-модели</p>
+        </header>
+
+        <!-- Tabs Navigation -->
+        <nav class="flex items-center gap-1 mb-4 shrink-0 bg-white rounded-xl border border-slate-200 p-1 shadow-sm overflow-x-auto">
+            <button class="tab-btn active" onclick="switchTab(0)">🖥 Архитектура</button>
+            <button class="tab-btn" onclick="switchTab(1)">📦 Загрузка модели</button>
+            <button class="tab-btn" onclick="switchTab(2)">🔒 RAM Lock (mlock)</button>
+            <button class="tab-btn" onclick="switchTab(3)">🚀 Expert Offload</button>
+            <button class="tab-btn" onclick="switchTab(4)">⚡ Flash Attention</button>
+            <button class="tab-btn" onclick="switchTab(5)">💾 KV Cache Quant</button>
+        </nav>
+
+        <!-- Tab Panels -->
+        <div class="flex-1 min-h-0 relative">
+
+            <!-- TAB 0: Архитектура -->
+            <div id="tab-0" class="tab-panel active h-full">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch h-full w-full">
+                    
+                    <!-- Hardware Section -->
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-lg flex flex-col h-full">
+                        <h2 class="text-2xl font-semibold mb-4 flex items-center gap-2 shrink-0">
+                            <span class="w-3 h-3 bg-blue-600 rounded-full"></span>
+                            Аппаратная часть (в покое)
+                        </h2>
+                        
+                        <div class="relative flex justify-center items-center flex-1 min-h-0 overflow-hidden">
+                            <svg viewBox="0 0 640 540" class="w-full h-full max-h-full">
+                                <defs>
+                                    <marker id="arrowhead" markerWidth="12" markerHeight="9" refX="11" refY="4.5" orient="auto">
+                                        <polygon points="0 0, 12 4.5, 0 9" fill="#2563eb" />
+                                    </marker>
+                                    <linearGradient id="grad-cpu" x1="0%" y1="0%" x2="100%" y2="100%">
+                                        <stop offset="0%" style="stop-color:#3b82f6" />
+                                        <stop offset="100%" style="stop-color:#1d4ed8" />
+                                    </linearGradient>
+                                    <linearGradient id="grad-gpu" x1="0%" y1="0%" x2="100%" y2="100%">
+                                        <stop offset="0%" style="stop-color:#7c3aed" />
+                                        <stop offset="100%" style="stop-color:#6d28d9" />
+                                    </linearGradient>
+                                </defs>
+
+                                <!-- DISK -->
+                                <rect x="20" y="30" width="160" height="90" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="3" />
+                                <text x="100" y="62" text-anchor="middle" fill="#475569" font-size="18" font-weight="bold">DISK</text>
+                                <text x="100" y="82" text-anchor="middle" fill="#64748b" font-weight="bold" font-size="14">100 GB</text>
+
+                                <!-- Model cube on DISK -->
+                                <rect x="130" y="40" width="42" height="32" rx="4" fill="#faf5ff" stroke="#7c3aed" stroke-width="2" />
+                                <text x="151" y="53" text-anchor="middle" fill="#7c3aed" font-size="7" font-weight="bold">MoE</text>
+                                <text x="151" y="63" text-anchor="middle" fill="#6d28d9" font-size="7" font-weight="bold">19 GB</text>
+
+                                <!-- RAM -->
+                                <rect x="440" y="30" width="160" height="90" rx="8" fill="#f8fafc" stroke="#2563eb" stroke-width="3" />
+                                <text x="520" y="75" text-anchor="middle" fill="#475569" font-size="18" font-weight="bold">RAM</text>
+                                <text x="520" y="102" text-anchor="middle" fill="#2563eb" font-weight="bold" font-size="16">32 GB</text>
+
+                                <!-- CPU -->
+                                <rect x="200" y="160" width="180" height="110" rx="12" fill="url(#grad-cpu)" />
+                                <text x="290" y="200" text-anchor="middle" fill="white" font-weight="bold" font-size="16">AMD Ryzen 9</text>
+                                <text x="290" y="222" text-anchor="middle" fill="white" font-weight="bold" font-size="16">4900HS</text>
+                                <text x="290" y="248" text-anchor="middle" fill="#dbeafe" font-size="12">8 Cores / 16 Threads</text>
+
+                                <!-- GPU (Extended Box) -->
+                                <rect x="40" y="310" width="360" height="210" rx="16" fill="#f8fafc" stroke="#7c3aed" stroke-width="3" />
+                                <rect x="40" y="310" width="360" height="40" rx="16" fill="url(#grad-gpu)" />
+                                <rect x="40" y="335" width="360" height="15" fill="url(#grad-gpu)" />
+                                <text x="220" y="336" text-anchor="middle" fill="white" font-weight="bold" font-size="18">Nvidia RTX 2060</text>
+
+                                <!-- SRAM Block -->
+                                <rect x="60" y="365" width="100" height="135" rx="8" fill="#f5f3ff" stroke="#a78bfa" stroke-width="1.5" />
+                                <text x="110" y="420" text-anchor="middle" fill="#4c1d95" font-size="16" font-weight="bold">SRAM</text>
+                                <text x="110" y="445" text-anchor="middle" fill="#7c3aed" font-size="12">L1/L2 Cache</text>
+
+                                <!-- Processor Block -->
+                                <rect x="170" y="365" width="100" height="135" rx="8" fill="#f5f3ff" stroke="#8b5cf6" stroke-width="1.5" />
+                                <text x="220" y="420" text-anchor="middle" fill="#4c1d95" font-size="16" font-weight="bold">Processor</text>
+                                <text x="220" y="445" text-anchor="middle" fill="#7c3aed" font-size="12">Cores</text>
+
+                                <!-- HBM Block -->
+                                <rect x="280" y="365" width="100" height="135" rx="8" fill="#eff6ff" stroke="#3b82f6" stroke-width="2" />
+                                <text x="330" y="415" text-anchor="middle" fill="#1e40af" font-size="16" font-weight="bold">HBM</text>
+                                <text x="330" y="440" text-anchor="middle" fill="#2563eb" font-size="12" font-weight="bold">VRAM</text>
+                                <text x="330" y="460" text-anchor="middle" fill="#2563eb" font-size="14" font-weight="bold">6 GB</text>
+
+                                <!-- Inter-GPU links -->
+                                <line x1="160" y1="432" x2="170" y2="432" stroke="#a78bfa" stroke-width="2" />
+                                <line x1="270" y1="432" x2="280" y2="432" stroke="#a78bfa" stroke-width="2" stroke-dasharray="4,2" />
+
+                                <!-- PCI Express Bus -->
+                                <path d="M 520,120 L 520,440 L 400,440" fill="none" stroke="#d97706" stroke-width="8" class="glow" />
+                                <path d="M 380,215 L 520,215" fill="none" stroke="#d97706" stroke-width="5" class="glow" />
+                                <text x="540" y="270" fill="#d97706" font-size="14" font-weight="bold" transform="rotate(90,540,270)" text-anchor="middle">PCIe Bus</text>
+                            </svg>
+                        </div>
+                    </div>
+
+                    <!-- MoE Model Section -->
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-lg flex flex-col h-full">
+                        <h2 class="text-2xl font-semibold mb-4 flex items-center gap-2 shrink-0">
+                            <span class="w-3 h-3 bg-purple-600 rounded-full"></span>
+                            Qwen3.6 35B-A3B MoE
+                        </h2>
+
+                        <div class="flex flex-col items-center flex-1 min-h-0">
+                            <div class="relative w-full bg-slate-50 p-4 rounded-xl border border-slate-200 flex flex-col flex-1 min-h-0 w-full">
+                                <div class="flex justify-between items-center mb-2 shrink-0">
+                                    <span class="px-3 py-1 bg-purple-600 text-white text-xs font-bold rounded-full">SIZE: 19 GB</span>
+                                    <span class="text-xs text-slate-500 font-medium">40 Layers × 256 Experts</span>
+                                </div>
+
+                                <!-- Legend -->
+                                <div class="flex items-center gap-4 mb-2 text-[10px] text-slate-600 font-medium shrink-0">
+                                    <div class="flex items-center gap-1">
+                                        <div class="w-4 h-3 rounded bg-purple-100 border border-purple-400"></div>
+                                        <span>MoE (256 experts)</span>
+                                    </div>
+                                    <div class="flex items-center gap-1">
+                                        <div class="w-4 h-3 rounded bg-slate-200 border border-slate-400"></div>
+                                        <span>Non-MoE</span>
+                                    </div>
+                                </div>
+
+                                <!-- Layers -->
+                                <div id="model-layers-0" class="flex-1 flex flex-col gap-0 min-h-0"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 1: Загрузка модели (Работа) -->
+            <div id="tab-1" class="tab-panel h-full w-full">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch h-full w-full">
+                    
+                    <!-- Hardware Section -->
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-lg flex flex-col h-full">
+                        <h2 class="text-2xl font-semibold mb-4 flex items-center gap-2 shrink-0">
+                            <span class="w-3 h-3 bg-green-600 rounded-full"></span>
+                            Аппаратная часть (В работе)
+                        </h2>
+                        
+                        <div class="relative flex justify-center items-center flex-1 min-h-0 overflow-hidden">
+                            <svg viewBox="0 0 640 540" class="w-full h-full max-h-full">
+                                <defs>
+                                    <marker id="arrowhead2" markerWidth="12" markerHeight="9" refX="11" refY="4.5" orient="auto">
+                                        <polygon points="0 0, 12 4.5, 0 9" fill="#2563eb" />
+                                    </marker>
+                                    <linearGradient id="grad-cpu2" x1="0%" y1="0%" x2="100%" y2="100%">
+                                        <stop offset="0%" style="stop-color:#3b82f6" />
+                                        <stop offset="100%" style="stop-color:#1d4ed8" />
+                                    </linearGradient>
+                                    <linearGradient id="grad-gpu2" x1="0%" y1="0%" x2="100%" y2="100%">
+                                        <stop offset="0%" style="stop-color:#7c3aed" />
+                                        <stop offset="100%" style="stop-color:#6d28d9" />
+                                    </linearGradient>
+                                </defs>
+
+                                <!-- DISK -->
+                                <rect x="20" y="30" width="160" height="90" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="3" />
+                                <text x="100" y="62" text-anchor="middle" fill="#475569" font-size="18" font-weight="bold">DISK</text>
+                                <text x="100" y="82" text-anchor="middle" fill="#64748b" font-weight="bold" font-size="14">100 GB</text>
+
+                                <!-- Model cube on DISK -->
+                                <rect x="130" y="40" width="42" height="32" rx="4" fill="#faf5ff" stroke="#7c3aed" stroke-width="2" />
+                                <text x="151" y="53" text-anchor="middle" fill="#7c3aed" font-size="7" font-weight="bold">MoE</text>
+                                <text x="151" y="63" text-anchor="middle" fill="#6d28d9" font-size="7" font-weight="bold">19 GB</text>
+
+                                <!-- RAM -->
+                                <rect x="440" y="30" width="160" height="90" rx="8" fill="#f8fafc" stroke="#2563eb" stroke-width="3" />
+                                <text x="520" y="47" text-anchor="middle" fill="#475569" font-size="16" font-weight="bold">RAM 32 GB</text>
+
+                                <!-- Runtime allocations in RAM -->
+                                <rect x="447" y="53" width="70" height="26" rx="4" fill="#faf5ff" stroke="#7c3aed" stroke-width="1.5" />
+                                <text x="482" y="70" text-anchor="middle" fill="#7c3aed" font-size="8" font-weight="bold">Layers</text>
+
+                                <rect x="523" y="53" width="70" height="26" rx="4" fill="#fdf4ff" stroke="#c026d3" stroke-width="1.5" />
+                                <text x="558" y="70" text-anchor="middle" fill="#a21caf" font-size="8" font-weight="bold">Experts</text>
+
+                                <rect x="447" y="84" width="70" height="26" rx="4" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5" />
+                                <text x="482" y="101" text-anchor="middle" fill="#047857" font-size="8" font-weight="bold">KV-cache</text>
+
+                                <rect x="523" y="84" width="70" height="26" rx="4" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5" />
+                                <text x="558" y="95" text-anchor="middle" fill="#b45309" font-size="7" font-weight="bold">Compute</text>
+                                <text x="558" y="104" text-anchor="middle" fill="#b45309" font-size="7" font-weight="bold">buffers</text>
+
+                                <!-- Connection DISK to RAM -->
+                                <path d="M 180,75 L 440,75" fill="none" stroke="#2563eb" stroke-width="4" stroke-dasharray="8,5" marker-end="url(#arrowhead2)" />
+                                <text x="310" y="60" text-anchor="middle" fill="#2563eb" font-size="14" font-weight="bold">Data Load</text>
+
+                                <!-- CPU -->
+                                <rect x="200" y="160" width="180" height="110" rx="12" fill="url(#grad-cpu2)" />
+                                <text x="290" y="200" text-anchor="middle" fill="white" font-weight="bold" font-size="16">AMD Ryzen 9</text>
+                                <text x="290" y="222" text-anchor="middle" fill="white" font-weight="bold" font-size="16">4900HS</text>
+                                <text x="290" y="248" text-anchor="middle" fill="#dbeafe" font-size="12">8 Cores / 16 Threads</text>
+
+                                <!-- GPU (Extended Box) -->
+                                <rect x="40" y="310" width="360" height="210" rx="16" fill="#f8fafc" stroke="#7c3aed" stroke-width="3" />
+                                <rect x="40" y="310" width="360" height="40" rx="16" fill="url(#grad-gpu2)" />
+                                <rect x="40" y="335" width="360" height="15" fill="url(#grad-gpu2)" />
+                                <text x="220" y="336" text-anchor="middle" fill="white" font-weight="bold" font-size="18">Nvidia RTX 2060</text>
+
+                                <!-- SRAM Block -->
+                                <rect x="60" y="365" width="100" height="135" rx="8" fill="#f5f3ff" stroke="#a78bfa" stroke-width="1.5" />
+                                <text x="110" y="420" text-anchor="middle" fill="#4c1d95" font-size="16" font-weight="bold">SRAM</text>
+                                <text x="110" y="445" text-anchor="middle" fill="#7c3aed" font-size="12">L1/L2 Cache</text>
+
+                                <!-- Processor Block -->
+                                <rect x="170" y="365" width="100" height="135" rx="8" fill="#f5f3ff" stroke="#8b5cf6" stroke-width="1.5" />
+                                <text x="220" y="420" text-anchor="middle" fill="#4c1d95" font-size="16" font-weight="bold">Processor</text>
+                                <text x="220" y="445" text-anchor="middle" fill="#7c3aed" font-size="12">Cores</text>
+
+                                <!-- HBM Block (VRAM inside GPU) -->
+                                <rect x="280" y="365" width="110" height="145" rx="8" fill="#eff6ff" stroke="#3b82f6" stroke-width="2" />
+                                <text x="335" y="383" text-anchor="middle" fill="#1e40af" font-size="12" font-weight="bold">VRAM 6 GB</text>
+                                
+                                <!-- Runtime allocations in VRAM -->
+                                <rect x="285" y="393" width="48" height="38" rx="4" fill="#faf5ff" stroke="#7c3aed" stroke-width="1.5" />
+                                <text x="309" y="416" text-anchor="middle" fill="#7c3aed" font-size="7" font-weight="bold">Layers</text>
+
+                                <rect x="337" y="393" width="48" height="38" rx="4" fill="#fdf4ff" stroke="#c026d3" stroke-width="1.5" />
+                                <text x="361" y="416" text-anchor="middle" fill="#a21caf" font-size="7" font-weight="bold">Experts</text>
+
+                                <rect x="285" y="437" width="48" height="38" rx="4" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5" />
+                                <text x="309" y="453" text-anchor="middle" fill="#047857" font-size="7" font-weight="bold">KV-</text>
+                                <text x="309" y="463" text-anchor="middle" fill="#047857" font-size="7" font-weight="bold">cache</text>
+
+                                <rect x="337" y="437" width="48" height="38" rx="4" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5" />
+                                <text x="361" y="452" text-anchor="middle" fill="#b45309" font-size="6.5" font-weight="bold">Compute</text>
+                                <text x="361" y="462" text-anchor="middle" fill="#b45309" font-size="6.5" font-weight="bold">buffers</text>
+
+                                <!-- Inter-GPU links -->
+                                <line x1="160" y1="432" x2="170" y2="432" stroke="#a78bfa" stroke-width="2" />
+                                <line x1="270" y1="432" x2="280" y2="432" stroke="#a78bfa" stroke-width="2" stroke-dasharray="4,2" />
+
+                                <!-- PCI Express Bus -->
+                                <path d="M 520,120 L 520,440 L 400,440" fill="none" stroke="#d97706" stroke-width="8" class="glow" />
+                                <path d="M 380,215 L 520,215" fill="none" stroke="#d97706" stroke-width="5" class="glow" />
+                                <text x="540" y="270" fill="#d97706" font-size="14" font-weight="bold" transform="rotate(90,540,270)" text-anchor="middle">PCIe Bus</text>
+                            </svg>
+                        </div>
+                    </div>
+
+                    <!-- MoE Model Section -->
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-lg flex flex-col h-full">
+                        <h2 class="text-2xl font-semibold mb-4 flex items-center gap-2 shrink-0">
+                            <span class="w-3 h-3 bg-purple-600 rounded-full"></span>
+                            Qwen3.6 35B-A3B MoE
+                        </h2>
+
+                        <div class="flex flex-col items-center flex-1 min-h-0">
+                            <div class="relative w-full bg-slate-50 p-4 rounded-xl border border-slate-200 flex flex-col flex-1 min-h-0 w-full">
+                                <div class="flex justify-between items-center mb-2 shrink-0">
+                                    <span class="px-3 py-1 bg-purple-600 text-white text-xs font-bold rounded-full">SIZE: 19 GB</span>
+                                    <span class="text-xs text-slate-500 font-medium">40 Layers × 256 Experts</span>
+                                </div>
+
+                                <!-- Legend -->
+                                <div class="flex items-center gap-4 mb-2 text-[10px] text-slate-600 font-medium shrink-0">
+                                    <div class="flex items-center gap-1">
+                                        <div class="w-4 h-3 rounded bg-purple-100 border border-purple-400"></div>
+                                        <span>MoE (256 experts)</span>
+                                    </div>
+                                    <div class="flex items-center gap-1">
+                                        <div class="w-4 h-3 rounded bg-slate-200 border border-slate-400"></div>
+                                        <span>Non-MoE</span>
+                                    </div>
+                                </div>
+
+                                <!-- Layers -->
+                                <div id="model-layers-1" class="flex-1 flex flex-col gap-0 min-h-0"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 2: Фиксация в RAM (mlock) -->
+            <div id="tab-2" class="tab-panel h-full w-full">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch h-full w-full">
+                    
+                    <!-- Hardware Section -->
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-lg flex flex-col h-full">
+                        <h2 class="text-2xl font-semibold mb-4 flex items-center gap-2 shrink-0">
+                            <span class="w-3 h-3 bg-red-500 rounded-full"></span>
+                            Аппаратная часть (RAM Locked / mlock)
+                        </h2>
+                        
+                        <div class="relative flex justify-center items-center flex-1 min-h-0 overflow-hidden">
+                            <svg viewBox="0 0 640 540" class="w-full h-full max-h-full">
+                                <defs>
+                                    <marker id="arrowhead3" markerWidth="12" markerHeight="9" refX="11" refY="4.5" orient="auto">
+                                        <polygon points="0 0, 12 4.5, 0 9" fill="#2563eb" />
+                                    </marker>
+                                    <linearGradient id="grad-cpu3" x1="0%" y1="0%" x2="100%" y2="100%">
+                                        <stop offset="0%" style="stop-color:#3b82f6" />
+                                        <stop offset="100%" style="stop-color:#1d4ed8" />
+                                    </linearGradient>
+                                    <linearGradient id="grad-gpu3" x1="0%" y1="0%" x2="100%" y2="100%">
+                                        <stop offset="0%" style="stop-color:#7c3aed" />
+                                        <stop offset="100%" style="stop-color:#6d28d9" />
+                                    </linearGradient>
+                                </defs>
+
+                                <!-- DISK -->
+                                <rect x="20" y="30" width="160" height="90" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="3" />
+                                <text x="100" y="62" text-anchor="middle" fill="#475569" font-size="18" font-weight="bold">DISK</text>
+                                <text x="100" y="82" text-anchor="middle" fill="#64748b" font-weight="bold" font-size="14">100 GB</text>
+
+                                <!-- Model cube on DISK -->
+                                <rect x="130" y="40" width="42" height="32" rx="4" fill="#faf5ff" stroke="#7c3aed" stroke-width="2" />
+                                <text x="151" y="53" text-anchor="middle" fill="#7c3aed" font-size="7" font-weight="bold">MoE</text>
+                                <text x="151" y="63" text-anchor="middle" fill="#6d28d9" font-size="7" font-weight="bold">19 GB</text>
+
+                                <!-- RAM with big padlock border -->
+                                <rect x="440" y="30" width="160" height="90" rx="8" fill="#f0fdf4" stroke="#16a34a" stroke-width="3.5" />
+                                <text x="520" y="47" text-anchor="middle" fill="#14532d" font-size="15" font-weight="bold">🔒 RAM Locked</text>
+
+                                <!-- Runtime allocations in RAM -->
+                                <rect x="447" y="55" width="70" height="24" rx="4" fill="#faf5ff" stroke="#7c3aed" stroke-width="1.5" />
+                                <text x="482" y="70" text-anchor="middle" fill="#7c3aed" font-size="8" font-weight="bold">Layers</text>
+
+                                <rect x="523" y="55" width="70" height="24" rx="4" fill="#fdf4ff" stroke="#c026d3" stroke-width="1.5" />
+                                <text x="558" y="70" text-anchor="middle" fill="#a21caf" font-size="8" font-weight="bold">Experts</text>
+
+                                <rect x="447" y="84" width="70" height="24" rx="4" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5" />
+                                <text x="482" y="99" text-anchor="middle" fill="#047857" font-size="8" font-weight="bold">KV-cache</text>
+
+                                <rect x="523" y="84" width="70" height="24" rx="4" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5" />
+                                <text x="558" y="99" text-anchor="middle" fill="#b45309" font-size="8" font-weight="bold">Compute</text>
+
+                                <!-- Connection DISK to RAM -->
+                                <path d="M 180,75 L 440,75" fill="none" stroke="#2563eb" stroke-width="4" stroke-dasharray="8,5" marker-end="url(#arrowhead3)" />
+                                <text x="310" y="60" text-anchor="middle" fill="#2563eb" font-size="14" font-weight="bold">Data Load</text>
+
+                                <!-- PAGE OUT BLOCKED Arrow (RAM to DISK) -->
+                                <path d="M 440,105 L 200,105" fill="none" stroke="#ef4444" stroke-width="3" stroke-dasharray="4,4" />
+                                <circle cx="310" cy="105" r="10" fill="white" stroke="#ef4444" stroke-width="2" />
+                                <line x1="304" y1="99" x2="316" y2="111" stroke="#ef4444" stroke-width="2" />
+                                <line x1="316" y1="99" x2="304" y2="111" stroke="#ef4444" stroke-width="2" />
+                                <text x="310" y="125" text-anchor="middle" fill="#ef4444" font-size="12" font-weight="bold">PAGE OUT BLOCKED (mlock)</text>
+
+                                <!-- CPU -->
+                                <rect x="200" y="160" width="180" height="110" rx="12" fill="url(#grad-cpu3)" />
+                                <text x="290" y="200" text-anchor="middle" fill="white" font-weight="bold" font-size="16">AMD Ryzen 9</text>
+                                <text x="290" y="222" text-anchor="middle" fill="white" font-weight="bold" font-size="16">4900HS</text>
+                                <text x="290" y="248" text-anchor="middle" fill="#dbeafe" font-size="12">8 Cores / 16 Threads</text>
+
+                                <!-- GPU (Extended Box) -->
+                                <rect x="40" y="310" width="360" height="210" rx="16" fill="#f8fafc" stroke="#7c3aed" stroke-width="3" />
+                                <rect x="40" y="310" width="360" height="40" rx="16" fill="url(#grad-gpu3)" />
+                                <rect x="40" y="335" width="360" height="15" fill="url(#grad-gpu3)" />
+                                <text x="220" y="336" text-anchor="middle" fill="white" font-weight="bold" font-size="18">Nvidia RTX 2060</text>
+
+                                <!-- SRAM Block -->
+                                <rect x="60" y="365" width="100" height="135" rx="8" fill="#f5f3ff" stroke="#a78bfa" stroke-width="1.5" />
+                                <text x="110" y="420" text-anchor="middle" fill="#4c1d95" font-size="16" font-weight="bold">SRAM</text>
+                                <text x="110" y="445" text-anchor="middle" fill="#7c3aed" font-size="12">L1/L2 Cache</text>
+
+                                <!-- Processor Block -->
+                                <rect x="170" y="365" width="100" height="135" rx="8" fill="#f5f3ff" stroke="#8b5cf6" stroke-width="1.5" />
+                                <text x="220" y="420" text-anchor="middle" fill="#4c1d95" font-size="16" font-weight="bold">Processor</text>
+                                <text x="220" y="445" text-anchor="middle" fill="#7c3aed" font-size="12">Cores</text>
+
+                                <!-- HBM Block -->
+                                <rect x="280" y="365" width="110" height="145" rx="8" fill="#eff6ff" stroke="#3b82f6" stroke-width="2" />
+                                <text x="335" y="383" text-anchor="middle" fill="#1e40af" font-size="12" font-weight="bold">VRAM 6 GB</text>
+                                
+                                <!-- Runtime allocations in VRAM -->
+                                <rect x="285" y="393" width="48" height="38" rx="4" fill="#faf5ff" stroke="#7c3aed" stroke-width="1.5" />
+                                <text x="309" y="416" text-anchor="middle" fill="#7c3aed" font-size="7" font-weight="bold">Layers</text>
+
+                                <rect x="337" y="393" width="48" height="38" rx="4" fill="#fdf4ff" stroke="#c026d3" stroke-width="1.5" />
+                                <text x="361" y="416" text-anchor="middle" fill="#a21caf" font-size="7" font-weight="bold">Experts</text>
+
+                                <rect x="285" y="437" width="48" height="38" rx="4" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5" />
+                                <text x="309" y="453" text-anchor="middle" fill="#047857" font-size="7" font-weight="bold">KV-</text>
+                                <text x="309" y="463" text-anchor="middle" fill="#047857" font-size="7" font-weight="bold">cache</text>
+
+                                <rect x="337" y="437" width="48" height="38" rx="4" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5" />
+                                <text x="361" y="452" text-anchor="middle" fill="#b45309" font-size="6.5" font-weight="bold">Compute</text>
+                                <text x="361" y="462" text-anchor="middle" fill="#b45309" font-size="6.5" font-weight="bold">buffers</text>
+
+                                <!-- Inter-GPU links -->
+                                <line x1="160" y1="432" x2="170" y2="432" stroke="#a78bfa" stroke-width="2" />
+                                <line x1="270" y1="432" x2="280" y2="432" stroke="#a78bfa" stroke-width="2" stroke-dasharray="4,2" />
+
+                                <!-- PCI Express Bus -->
+                                <path d="M 520,120 L 520,440 L 400,440" fill="none" stroke="#d97706" stroke-width="8" class="glow" />
+                                <path d="M 380,215 L 520,215" fill="none" stroke="#d97706" stroke-width="5" class="glow" />
+                                <text x="540" y="270" fill="#d97706" font-size="14" font-weight="bold" transform="rotate(90,540,270)" text-anchor="middle">PCIe Bus</text>
+                            </svg>
+                        </div>
+                    </div>
+
+                    <!-- MoE Model Section -->
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-lg flex flex-col h-full">
+                        <h2 class="text-2xl font-semibold mb-4 flex items-center gap-2 shrink-0">
+                            <span class="w-3 h-3 bg-purple-600 rounded-full"></span>
+                            Qwen3.6 35B-A3B MoE
+                        </h2>
+
+                        <div class="flex flex-col items-center flex-1 min-h-0">
+                            <div class="relative w-full bg-slate-50 p-4 rounded-xl border border-slate-200 flex flex-col flex-1 min-h-0 w-full">
+                                <div class="flex justify-between items-center mb-2 shrink-0">
+                                    <span class="px-3 py-1 bg-purple-600 text-white text-xs font-bold rounded-full">SIZE: 19 GB</span>
+                                    <span class="text-xs text-slate-500 font-medium">40 Layers × 256 Experts</span>
+                                </div>
+
+                                <!-- Legend -->
+                                <div class="flex items-center gap-4 mb-2 text-[10px] text-slate-600 font-medium shrink-0">
+                                    <div class="flex items-center gap-1">
+                                        <div class="w-4 h-3 rounded bg-purple-100 border border-purple-400"></div>
+                                        <span>MoE (256 experts)</span>
+                                    </div>
+                                    <div class="flex items-center gap-1">
+                                        <div class="w-4 h-3 rounded bg-slate-200 border border-slate-400"></div>
+                                        <span>Non-MoE</span>
+                                    </div>
+                                </div>
+
+                                <!-- Layers -->
+                                <div id="model-layers-2" class="flex-1 flex flex-col gap-0 min-h-0"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 3: Expert Offload (MoE) -->
+            <div id="tab-3" class="tab-panel h-full w-full">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch h-full w-full">
+                    
+                    <!-- Hardware Section -->
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-lg flex flex-col h-full">
+                        <h2 class="text-2xl font-semibold mb-4 flex items-center gap-2 shrink-0">
+                            <span class="w-3 h-3 bg-emerald-500 rounded-full"></span>
+                            Аппаратная часть (Expert Offload)
+                        </h2>
+                        
+                        <div class="relative flex justify-center items-center flex-1 min-h-0 overflow-hidden">
+                            <svg viewBox="0 0 640 540" class="w-full h-full max-h-full">
+                                <defs>
+                                    <marker id="arrowhead5" markerWidth="12" markerHeight="9" refX="11" refY="4.5" orient="auto">
+                                        <polygon points="0 0, 12 4.5, 0 9" fill="#2563eb" />
+                                    </marker>
+                                    <linearGradient id="grad-cpu5" x1="0%" y1="0%" x2="100%" y2="100%">
+                                        <stop offset="0%" style="stop-color:#3b82f6" />
+                                        <stop offset="100%" style="stop-color:#1d4ed8" />
+                                    </linearGradient>
+                                    <linearGradient id="grad-gpu5" x1="0%" y1="0%" x2="100%" y2="100%">
+                                        <stop offset="0%" style="stop-color:#7c3aed" />
+                                        <stop offset="100%" style="stop-color:#6d28d9" />
+                                    </linearGradient>
+                                </defs>
+
+                                <!-- DISK -->
+                                <rect x="20" y="30" width="160" height="90" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="3" />
+                                <text x="100" y="62" text-anchor="middle" fill="#475569" font-size="18" font-weight="bold">DISK</text>
+                                <text x="100" y="82" text-anchor="middle" fill="#64748b" font-weight="bold" font-size="14">100 GB</text>
+
+                                <!-- Model cube on DISK -->
+                                <rect x="130" y="40" width="42" height="32" rx="4" fill="#faf5ff" stroke="#7c3aed" stroke-width="2" />
+                                <text x="151" y="53" text-anchor="middle" fill="#7c3aed" font-size="7" font-weight="bold">MoE</text>
+                                <text x="151" y="63" text-anchor="middle" fill="#6d28d9" font-size="7" font-weight="bold">19 GB</text>
+
+                                <!-- RAM -->
+                                <rect x="440" y="30" width="160" height="90" rx="8" fill="#f8fafc" stroke="#2563eb" stroke-width="3" />
+                                <text x="520" y="47" text-anchor="middle" fill="#475569" font-size="16" font-weight="bold">RAM 32 GB</text>
+
+                                <!-- Runtime allocations in RAM -->
+                                <rect x="447" y="55" width="70" height="24" rx="4" fill="#faf5ff" stroke="#7c3aed" stroke-width="1.5" />
+                                <text x="482" y="70" text-anchor="middle" fill="#7c3aed" font-size="8" font-weight="bold">Layers</text>
+
+                                <rect x="523" y="55" width="70" height="24" rx="4" fill="#fdf4ff" stroke="#c026d3" stroke-width="1.5" />
+                                <text x="558" y="70" text-anchor="middle" fill="#a21caf" font-size="8" font-weight="bold">Experts</text>
+
+                                <rect x="447" y="84" width="70" height="26" rx="4" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5" />
+                                <text x="482" y="101" text-anchor="middle" fill="#047857" font-size="8" font-weight="bold">KV-cache</text>
+
+                                <rect x="523" y="84" width="70" height="26" rx="4" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5" />
+                                <text x="558" y="101" text-anchor="middle" fill="#b45309" font-size="8" font-weight="bold">Compute</text>
+
+                                <!-- Connection DISK to RAM -->
+                                <path d="M 180,75 L 440,75" fill="none" stroke="#2563eb" stroke-width="4" stroke-dasharray="8,5" marker-end="url(#arrowhead5)" />
+                                <text x="310" y="60" text-anchor="middle" fill="#2563eb" font-size="14" font-weight="bold">Data Load</text>
+
+                                <!-- CPU -->
+                                <rect x="200" y="160" width="180" height="110" rx="12" fill="url(#grad-cpu5)" />
+                                <text x="290" y="200" text-anchor="middle" fill="white" font-weight="bold" font-size="16">AMD Ryzen 9</text>
+                                <text x="290" y="222" text-anchor="middle" fill="white" font-weight="bold" font-size="16">4900HS</text>
+                                <text x="290" y="248" text-anchor="middle" fill="#dbeafe" font-size="12">8 Cores / 16 Threads</text>
+
+                                <!-- GPU (Extended Box) -->
+                                <rect x="40" y="310" width="360" height="210" rx="16" fill="#f8fafc" stroke="#7c3aed" stroke-width="3" />
+                                <rect x="40" y="310" width="360" height="40" rx="16" fill="url(#grad-gpu5)" />
+                                <rect x="40" y="335" width="360" height="15" fill="url(#grad-gpu5)" />
+                                <text x="220" y="336" text-anchor="middle" fill="white" font-weight="bold" font-size="18">Nvidia RTX 2060</text>
+
+                                <!-- SRAM Block -->
+                                <rect x="60" y="365" width="100" height="135" rx="8" fill="#f5f3ff" stroke="#a78bfa" stroke-width="1.5" />
+                                <text x="110" y="420" text-anchor="middle" fill="#4c1d95" font-size="16" font-weight="bold">SRAM</text>
+                                <text x="110" y="445" text-anchor="middle" fill="#7c3aed" font-size="12">L1/L2 Cache</text>
+
+                                <!-- Processor Block -->
+                                <rect x="170" y="365" width="100" height="135" rx="8" fill="#f5f3ff" stroke="#8b5cf6" stroke-width="1.5" />
+                                <text x="220" y="420" text-anchor="middle" fill="#4c1d95" font-size="16" font-weight="bold">Processor</text>
+                                <text x="220" y="445" text-anchor="middle" fill="#7c3aed" font-size="12">Cores</text>
+
+                                <!-- HBM Block -->
+                                <rect x="280" y="365" width="110" height="145" rx="8" fill="#eff6ff" stroke="#3b82f6" stroke-width="2" />
+                                <text x="335" y="383" text-anchor="middle" fill="#1e40af" font-size="12" font-weight="bold">VRAM 6 GB</text>
+                                
+                                <!-- Runtime allocations in VRAM -->
+                                <rect x="285" y="393" width="48" height="38" rx="4" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5" />
+                                <text x="309" y="410" text-anchor="middle" fill="#1e40af" font-size="7" font-weight="bold">40 Layers</text>
+                                <text x="309" y="421" text-anchor="middle" fill="#1e40af" font-size="7" font-weight="bold">Attn</text>
+
+                                <rect x="337" y="393" width="48" height="38" rx="4" fill="#faf5ff" stroke="#7c3aed" stroke-width="1.5" />
+                                <text x="361" y="410" text-anchor="middle" fill="#7c3aed" font-size="7" font-weight="bold">7 Layers</text>
+                                <text x="361" y="421" text-anchor="middle" fill="#7c3aed" font-size="7" font-weight="bold">Experts</text>
+
+                                <rect x="285" y="437" width="48" height="38" rx="4" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5" />
+                                <text x="309" y="453" text-anchor="middle" fill="#047857" font-size="7" font-weight="bold">KV-</text>
+                                <text x="309" y="463" text-anchor="middle" fill="#047857" font-size="7" font-weight="bold">cache</text>
+
+                                <rect x="337" y="437" width="48" height="38" rx="4" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5" />
+                                <text x="361" y="452" text-anchor="middle" fill="#b45309" font-size="6.5" font-weight="bold">Compute</text>
+                                <text x="361" y="462" text-anchor="middle" fill="#b45309" font-size="6.5" font-weight="bold">buffers</text>
+
+                                <!-- Inter-GPU links -->
+                                <line x1="160" y1="432" x2="170" y2="432" stroke="#a78bfa" stroke-width="2" />
+                                <line x1="270" y1="432" x2="280" y2="432" stroke="#a78bfa" stroke-width="2" stroke-dasharray="4,2" />
+
+                                <!-- PCI Express Bus (questioned reduction, shown thinner) -->
+                                <path d="M 520,120 L 520,440 L 400,440" fill="none" stroke="#d97706" stroke-width="4" stroke-dasharray="8,4" />
+                                <path d="M 380,215 L 520,215" fill="none" stroke="#d97706" stroke-width="3" stroke-dasharray="8,4" />
+                                <text x="540" y="250" fill="#d97706" font-size="13" font-weight="bold" transform="rotate(90,540,250)" text-anchor="middle">PCIe?</text>
+
+                                <!-- Question marker, not a confirmed explanation -->
+                                <rect x="430" y="330" width="150" height="36" rx="8" fill="#fff7ed" stroke="#f97316" stroke-width="1.5" />
+                                <text x="505" y="352" text-anchor="middle" fill="#c2410c" font-size="12" font-weight="bold">Less PCIe lane?</text>
+                            </svg>
+                        </div>
+                    </div>
+
+                    <!-- MoE Model Section -->
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-lg flex flex-col h-full">
+                        <h2 class="text-2xl font-semibold mb-4 flex items-center gap-2 shrink-0">
+                            <span class="w-3 h-3 bg-purple-600 rounded-full"></span>
+                            Qwen3.6 35B-A3B MoE
+                        </h2>
+
+                        <div class="flex flex-col items-center flex-1 min-h-0">
+                            <div class="relative w-full bg-slate-50 p-4 rounded-xl border border-slate-200 flex flex-col flex-1 min-h-0 w-full">
+                                <div class="flex justify-between items-center mb-2 shrink-0">
+                                    <span class="px-3 py-1 bg-purple-600 text-white text-xs font-bold rounded-full">SIZE: 19 GB</span>
+                                    <span class="text-xs text-slate-500 font-medium">40 Layers × 256 Experts</span>
+                                </div>
+
+                                <!-- Legend -->
+                                <div class="flex items-center gap-4 mb-1 text-[10px] text-slate-600 font-medium shrink-0">
+                                    <div class="flex items-center gap-1">
+                                        <div class="w-4 h-3 rounded bg-purple-100 border border-purple-400"></div>
+                                        <span>MoE (256 experts)</span>
+                                    </div>
+                                    <div class="flex items-center gap-1">
+                                        <div class="w-4 h-3 rounded bg-slate-200 border border-slate-400"></div>
+                                        <span>Non-MoE</span>
+                                    </div>
+                                </div>
+
+                                <!-- Layers -->
+                                <div id="model-layers-3" class="flex-1 flex flex-col gap-0 min-h-0"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 4: Flash Attention (SRAM usage) -->
+            <div id="tab-4" class="tab-panel h-full w-full">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch h-full w-full">
+                    
+                    <!-- Hardware Section -->
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-lg flex flex-col h-full">
+                        <h2 class="text-2xl font-semibold mb-4 flex items-center gap-2 shrink-0">
+                            <span class="w-3 h-3 bg-amber-500 rounded-full"></span>
+                            Аппаратная часть (Flash Attention активирован)
+                        </h2>
+                        
+                        <div class="relative flex justify-center items-center flex-1 min-h-0 overflow-hidden">
+                            <svg viewBox="0 0 640 540" class="w-full h-full max-h-full">
+                                <defs>
+                                    <marker id="arrowhead4" markerWidth="12" markerHeight="9" refX="11" refY="4.5" orient="auto">
+                                        <polygon points="0 0, 12 4.5, 0 9" fill="#2563eb" />
+                                    </marker>
+                                    <linearGradient id="grad-cpu4" x1="0%" y1="0%" x2="100%" y2="100%">
+                                        <stop offset="0%" style="stop-color:#3b82f6" />
+                                        <stop offset="100%" style="stop-color:#1d4ed8" />
+                                    </linearGradient>
+                                    <linearGradient id="grad-gpu4" x1="0%" y1="0%" x2="100%" y2="100%">
+                                        <stop offset="0%" style="stop-color:#7c3aed" />
+                                        <stop offset="100%" style="stop-color:#6d28d9" />
+                                    </linearGradient>
+                                </defs>
+
+                                <!-- DISK -->
+                                <rect x="20" y="30" width="160" height="90" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="3" />
+                                <text x="100" y="62" text-anchor="middle" fill="#475569" font-size="18" font-weight="bold">DISK</text>
+                                <text x="100" y="82" text-anchor="middle" fill="#64748b" font-weight="bold" font-size="14">100 GB</text>
+
+                                <!-- Model cube on DISK -->
+                                <rect x="130" y="40" width="42" height="32" rx="4" fill="#faf5ff" stroke="#7c3aed" stroke-width="2" />
+                                <text x="151" y="53" text-anchor="middle" fill="#7c3aed" font-size="7" font-weight="bold">MoE</text>
+                                <text x="151" y="63" text-anchor="middle" fill="#6d28d9" font-size="7" font-weight="bold">19 GB</text>
+
+                                <!-- RAM -->
+                                <rect x="440" y="30" width="160" height="90" rx="8" fill="#f8fafc" stroke="#2563eb" stroke-width="3" />
+                                <text x="520" y="47" text-anchor="middle" fill="#475569" font-size="16" font-weight="bold">RAM 32 GB</text>
+
+                                <!-- Runtime allocations in RAM -->
+                                <rect x="447" y="53" width="70" height="26" rx="4" fill="#faf5ff" stroke="#7c3aed" stroke-width="1.5" />
+                                <text x="482" y="70" text-anchor="middle" fill="#7c3aed" font-size="8" font-weight="bold">Layers</text>
+
+                                <rect x="523" y="53" width="70" height="26" rx="4" fill="#fdf4ff" stroke="#c026d3" stroke-width="1.5" />
+                                <text x="558" y="70" text-anchor="middle" fill="#a21caf" font-size="8" font-weight="bold">Experts</text>
+
+                                <rect x="447" y="84" width="70" height="26" rx="4" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5" />
+                                <text x="482" y="101" text-anchor="middle" fill="#047857" font-size="8" font-weight="bold">KV-cache</text>
+
+                                <rect x="523" y="84" width="70" height="26" rx="4" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5" />
+                                <text x="558" y="101" text-anchor="middle" fill="#b45309" font-size="8" font-weight="bold">Compute</text>
+
+                                <!-- Connection DISK to RAM -->
+                                <path d="M 180,75 L 440,75" fill="none" stroke="#2563eb" stroke-width="4" stroke-dasharray="8,5" marker-end="url(#arrowhead4)" />
+                                <text x="310" y="60" text-anchor="middle" fill="#2563eb" font-size="14" font-weight="bold">Data Load</text>
+
+                                <!-- CPU -->
+                                <rect x="200" y="160" width="180" height="110" rx="12" fill="url(#grad-cpu4)" />
+                                <text x="290" y="200" text-anchor="middle" fill="white" font-weight="bold" font-size="16">AMD Ryzen 9</text>
+                                <text x="290" y="222" text-anchor="middle" fill="white" font-weight="bold" font-size="16">4900HS</text>
+                                <text x="290" y="248" text-anchor="middle" fill="#dbeafe" font-size="12">8 Cores / 16 Threads</text>
+
+                                <!-- GPU (Extended Box) -->
+                                <rect x="40" y="310" width="360" height="210" rx="16" fill="#f8fafc" stroke="#7c3aed" stroke-width="3" />
+                                <rect x="40" y="310" width="360" height="40" rx="16" fill="url(#grad-gpu4)" />
+                                <rect x="40" y="335" width="360" height="15" fill="url(#grad-gpu4)" />
+                                <text x="220" y="336" text-anchor="middle" fill="white" font-weight="bold" font-size="18">Nvidia RTX 2060</text>
+
+                                <!-- SRAM Block (GLOWING AND HIGHLIGHTED FOR FLASH ATTENTION) -->
+                                <rect x="55" y="360" width="110" height="145" rx="8" fill="#f0fdf4" stroke="#10b981" stroke-width="3" class="glow" />
+                                <text x="110" y="385" text-anchor="middle" fill="#047857" font-size="16" font-weight="bold">SRAM</text>
+                                <text x="110" y="410" text-anchor="middle" fill="#065f46" font-size="11" font-weight="bold">L1/L2 Cache</text>
+                                
+                                <!-- Tiling process inside SRAM -->
+                                <rect x="62" y="425" width="96" height="65" rx="4" fill="#ecfdf5" stroke="#10b981" stroke-dasharray="2,2" />
+                                <text x="110" y="445" text-anchor="middle" fill="#059669" font-size="10" font-weight="bold">Tiling</text>
+                                <text x="110" y="458" text-anchor="middle" fill="#374151" font-size="8">On-Chip Calc</text>
+                                <text x="110" y="468" text-anchor="middle" fill="#374151" font-size="8">Attention blocks</text>
+                                <text x="110" y="478" text-anchor="middle" fill="#22c55e" font-size="8" font-weight="bold">⚡ High usage</text>
+
+                                <!-- Processor Block -->
+                                <rect x="170" y="365" width="100" height="135" rx="8" fill="#f5f3ff" stroke="#8b5cf6" stroke-width="1.5" />
+                                <text x="220" y="420" text-anchor="middle" fill="#4c1d95" font-size="16" font-weight="bold">Processor</text>
+                                <text x="220" y="445" text-anchor="middle" fill="#7c3aed" font-size="12">Cores</text>
+
+                                <!-- HBM Block -->
+                                <rect x="280" y="365" width="110" height="145" rx="8" fill="#eff6ff" stroke="#3b82f6" stroke-width="2" />
+                                <text x="335" y="383" text-anchor="middle" fill="#1e40af" font-size="12" font-weight="bold">VRAM 6 GB</text>
+                                
+                                <!-- Runtime allocations in VRAM -->
+                                <rect x="285" y="393" width="48" height="38" rx="4" fill="#faf5ff" stroke="#7c3aed" stroke-width="1.5" />
+                                <text x="309" y="416" text-anchor="middle" fill="#7c3aed" font-size="7" font-weight="bold">Layers</text>
+
+                                <rect x="337" y="393" width="48" height="38" rx="4" fill="#fdf4ff" stroke="#c026d3" stroke-width="1.5" />
+                                <text x="361" y="416" text-anchor="middle" fill="#a21caf" font-size="7" font-weight="bold">Experts</text>
+
+                                <rect x="285" y="437" width="48" height="38" rx="4" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5" />
+                                <text x="309" y="453" text-anchor="middle" fill="#047857" font-size="7" font-weight="bold">KV-</text>
+                                <text x="309" y="463" text-anchor="middle" fill="#047857" font-size="7" font-weight="bold">cache</text>
+
+                                <rect x="337" y="437" width="48" height="38" rx="4" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5" />
+                                <text x="361" y="452" text-anchor="middle" fill="#b45309" font-size="6.5" font-weight="bold">Compute</text>
+                                <text x="361" y="462" text-anchor="middle" fill="#b45309" font-size="6.5" font-weight="bold">buffers</text>
+
+                                <!-- Inter-GPU links (SRAM TO PROCESSOR FAST PATH) -->
+                                <path d="M 165,390 L 170,390" stroke="#10b981" stroke-width="3" />
+                                <path d="M 165,470 L 170,470" stroke="#10b981" stroke-width="3" />
+                                <line x1="270" y1="432" x2="280" y2="432" stroke="#a78bfa" stroke-width="2" stroke-dasharray="4,2" />
+
+                                <!-- PCI Express Bus -->
+                                <path d="M 520,120 L 520,440 L 400,440" fill="none" stroke="#d97706" stroke-width="8" class="glow" />
+                                <path d="M 380,215 L 520,215" fill="none" stroke="#d97706" stroke-width="5" class="glow" />
+                                <text x="540" y="270" fill="#d97706" font-size="14" font-weight="bold" transform="rotate(90,540,270)" text-anchor="middle">PCIe Bus</text>
+                            </svg>
+                        </div>
+                    </div>
+
+                    <!-- MoE Model Section -->
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-lg flex flex-col h-full">
+                        <h2 class="text-2xl font-semibold mb-4 flex items-center gap-2 shrink-0">
+                            <span class="w-3 h-3 bg-purple-600 rounded-full"></span>
+                            Qwen3.6 35B-A3B MoE
+                        </h2>
+
+                        <div class="flex flex-col items-center flex-1 min-h-0">
+                            <div class="relative w-full bg-slate-50 p-4 rounded-xl border border-slate-200 flex flex-col flex-1 min-h-0 w-full">
+                                <div class="flex justify-between items-center mb-2 shrink-0">
+                                    <span class="px-3 py-1 bg-purple-600 text-white text-xs font-bold rounded-full">SIZE: 19 GB</span>
+                                    <span class="text-xs text-slate-500 font-medium">40 Layers × 256 Experts</span>
+                                </div>
+
+                                <!-- Legend -->
+                                <div class="flex items-center gap-4 mb-2 text-[10px] text-slate-600 font-medium shrink-0">
+                                    <div class="flex items-center gap-1">
+                                        <div class="w-4 h-3 rounded bg-purple-100 border border-purple-400"></div>
+                                        <span>MoE (256 experts)</span>
+                                    </div>
+                                    <div class="flex items-center gap-1">
+                                        <div class="w-4 h-3 rounded bg-slate-200 border border-slate-400"></div>
+                                        <span>Non-MoE</span>
+                                    </div>
+                                </div>
+
+                                <!-- Layers -->
+                                <div id="model-layers-4" class="flex-1 flex flex-col gap-0 min-h-0"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 5: Квантование KV Cache -->
+            <div id="tab-5" class="tab-panel h-full w-full">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch h-full w-full">
+                    
+                    <!-- Hardware Section -->
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-lg flex flex-col h-full">
+                        <h2 class="text-2xl font-semibold mb-4 flex items-center gap-2 shrink-0">
+                            <span class="w-3 h-3 bg-indigo-500 rounded-full"></span>
+                            Аппаратная часть (KV-cache INT8)
+                        </h2>
+                        
+                        <div class="relative flex justify-center items-center flex-1 min-h-0 overflow-hidden">
+                            <svg viewBox="0 0 640 540" class="w-full h-full max-h-full">
+                                <defs>
+                                    <marker id="arrowhead6" markerWidth="12" markerHeight="9" refX="11" refY="4.5" orient="auto">
+                                        <polygon points="0 0, 12 4.5, 0 9" fill="#2563eb" />
+                                    </marker>
+                                    <linearGradient id="grad-cpu6" x1="0%" y1="0%" x2="100%" y2="100%">
+                                        <stop offset="0%" style="stop-color:#3b82f6" />
+                                        <stop offset="100%" style="stop-color:#1d4ed8" />
+                                    </linearGradient>
+                                    <linearGradient id="grad-gpu6" x1="0%" y1="0%" x2="100%" y2="100%">
+                                        <stop offset="0%" style="stop-color:#7c3aed" />
+                                        <stop offset="100%" style="stop-color:#6d28d9" />
+                                    </linearGradient>
+                                </defs>
+
+                                <!-- DISK -->
+                                <rect x="20" y="30" width="160" height="90" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="3" />
+                                <text x="100" y="62" text-anchor="middle" fill="#475569" font-size="18" font-weight="bold">DISK</text>
+                                <text x="100" y="82" text-anchor="middle" fill="#64748b" font-weight="bold" font-size="14">100 GB</text>
+
+                                <!-- Model cube on DISK -->
+                                <rect x="130" y="40" width="42" height="32" rx="4" fill="#faf5ff" stroke="#7c3aed" stroke-width="2" />
+                                <text x="151" y="53" text-anchor="middle" fill="#7c3aed" font-size="7" font-weight="bold">MoE</text>
+                                <text x="151" y="63" text-anchor="middle" fill="#6d28d9" font-size="7" font-weight="bold">19 GB</text>
+
+                                <!-- RAM with big padlock border -->
+                                <rect x="440" y="30" width="160" height="90" rx="8" fill="#f8fafc" stroke="#2563eb" stroke-width="3" />
+                                <text x="520" y="47" text-anchor="middle" fill="#475569" font-size="16" font-weight="bold">RAM 32 GB</text>
+
+                                <!-- Runtime allocations in RAM -->
+                                <rect x="447" y="55" width="70" height="24" rx="4" fill="#faf5ff" stroke="#7c3aed" stroke-width="1.5" />
+                                <text x="482" y="70" text-anchor="middle" fill="#7c3aed" font-size="8" font-weight="bold">Layers</text>
+
+                                <rect x="523" y="55" width="70" height="24" rx="4" fill="#fdf4ff" stroke="#c026d3" stroke-width="1.5" />
+                                <text x="558" y="70" text-anchor="middle" fill="#a21caf" font-size="8" font-weight="bold">Experts</text>
+
+                                <rect x="447" y="84" width="70" height="24" rx="4" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5" />
+                                <text x="482" y="99" text-anchor="middle" fill="#047857" font-size="8" font-weight="bold">KV-cache</text>
+
+                                <rect x="523" y="84" width="70" height="24" rx="4" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5" />
+                                <text x="558" y="99" text-anchor="middle" fill="#b45309" font-size="8" font-weight="bold">Compute</text>
+
+                                <!-- Connection DISK to RAM -->
+                                <path d="M 180,75 L 440,75" fill="none" stroke="#2563eb" stroke-width="4" stroke-dasharray="8,5" marker-end="url(#arrowhead6)" />
+                                <text x="310" y="60" text-anchor="middle" fill="#2563eb" font-size="14" font-weight="bold">Data Load</text>
+
+                                <!-- CPU -->
+                                <rect x="200" y="160" width="180" height="110" rx="12" fill="url(#grad-cpu6)" />
+                                <text x="290" y="200" text-anchor="middle" fill="white" font-weight="bold" font-size="16">AMD Ryzen 9</text>
+                                <text x="290" y="222" text-anchor="middle" fill="white" font-weight="bold" font-size="16">4900HS</text>
+                                <text x="290" y="248" text-anchor="middle" fill="#dbeafe" font-size="12">8 Cores / 16 Threads</text>
+
+                                <!-- GPU (Extended Box) -->
+                                <rect x="40" y="310" width="360" height="210" rx="16" fill="#f8fafc" stroke="#7c3aed" stroke-width="3" />
+                                <rect x="40" y="310" width="360" height="40" rx="16" fill="url(#grad-gpu6)" />
+                                <rect x="40" y="335" width="360" height="15" fill="url(#grad-gpu6)" />
+                                <text x="220" y="336" text-anchor="middle" fill="white" font-weight="bold" font-size="18">Nvidia RTX 2060</text>
+
+                                <!-- SRAM Block -->
+                                <rect x="60" y="365" width="100" height="135" rx="8" fill="#f5f3ff" stroke="#a78bfa" stroke-width="1.5" />
+                                <text x="110" y="420" text-anchor="middle" fill="#4c1d95" font-size="16" font-weight="bold">SRAM</text>
+                                <text x="110" y="445" text-anchor="middle" fill="#7c3aed" font-size="12">L1/L2 Cache</text>
+
+                                <!-- Processor Block -->
+                                <rect x="170" y="365" width="100" height="135" rx="8" fill="#f5f3ff" stroke="#8b5cf6" stroke-width="1.5" />
+                                <text x="220" y="420" text-anchor="middle" fill="#4c1d95" font-size="16" font-weight="bold">Processor</text>
+                                <text x="220" y="445" text-anchor="middle" fill="#7c3aed" font-size="12">Cores</text>
+
+                                <!-- HBM Block (RESIZED KV-CACHE RELEASING SPACE FOR LAYERS) -->
+                                <rect x="280" y="365" width="110" height="145" rx="8" fill="#eff6ff" stroke="#3b82f6" stroke-width="2" />
+                                <text x="335" y="383" text-anchor="middle" fill="#1e40af" font-size="12" font-weight="bold">VRAM 6 GB</text>
+                                
+                                <!-- Runtime allocations in VRAM -->
+                                <rect x="285" y="393" width="48" height="50" rx="4" fill="#faf5ff" stroke="#7c3aed" stroke-width="2" />
+                                <text x="309" y="415" text-anchor="middle" fill="#7c3aed" font-size="7" font-weight="bold">Layers</text>
+                                <text x="309" y="427" text-anchor="middle" fill="#6d28d9" font-size="8" font-weight="bold">L0–L15</text>
+
+                                <rect x="337" y="393" width="48" height="50" rx="4" fill="#fdf4ff" stroke="#c026d3" stroke-width="1.5" />
+                                <text x="361" y="422" text-anchor="middle" fill="#a21caf" font-size="7" font-weight="bold">Experts</text>
+
+                                <!-- Compressed KV-Cache (Takes up 50% height, freeing space) -->
+                                <rect x="285" y="448" width="48" height="18" rx="4" fill="#ecfdf5" stroke="#059669" stroke-width="1.5" />
+                                <text x="309" y="460" text-anchor="middle" fill="#047857" font-size="6.5" font-weight="bold">KV (INT8)</text>
+
+                                <rect x="337" y="448" width="48" height="32" rx="4" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5" />
+                                <text x="361" y="463" text-anchor="middle" fill="#b45309" font-size="6.5" font-weight="bold">Compute</text>
+                                <text x="361" y="471" text-anchor="middle" fill="#b45309" font-size="6.5" font-weight="bold">buffers</text>
+
+                                <!-- PCI Express Bus -->
+                                <path d="M 520,120 L 520,440 L 400,440" fill="none" stroke="#d97706" stroke-width="8" class="glow" />
+                                <path d="M 380,215 L 520,215" fill="none" stroke="#d97706" stroke-width="5" class="glow" />
+                                <text x="540" y="270" fill="#d97706" font-size="14" font-weight="bold" transform="rotate(90,540,270)" text-anchor="middle">PCIe Bus</text>
+
+                                <!-- Explanation callout -->
+                                <rect x="390" y="340" width="230" height="55" rx="8" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.5" />
+                                <text x="505" y="360" text-anchor="middle" fill="#14532d" font-size="9" font-weight="bold">💾 INT8 Quantization: 50% KV-Cache reduction</text>
+                                <text x="505" y="375" text-anchor="middle" fill="#166534" font-size="9">Freed space allowed 5 more layers on GPU</text>
+                            </svg>
+                        </div>
+                    </div>
+
+                    <!-- MoE Model Section -->
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-lg flex flex-col h-full">
+                        <h2 class="text-2xl font-semibold mb-4 flex items-center gap-2 shrink-0">
+                            <span class="w-3 h-3 bg-purple-600 rounded-full"></span>
+                            Qwen3.6 35B-A3B MoE
+                        </h2>
+
+                        <div class="flex flex-col items-center flex-1 min-h-0">
+                            <div class="relative w-full bg-slate-50 p-4 rounded-xl border border-slate-200 flex flex-col flex-1 min-h-0 w-full">
+                                <div class="flex justify-between items-center mb-2 shrink-0">
+                                    <span class="px-3 py-1 bg-purple-600 text-white text-xs font-bold rounded-full">SIZE: 19 GB</span>
+                                    <span class="text-xs text-slate-500 font-medium">40 Layers × 256 Experts</span>
+                                </div>
+
+                                <!-- Legend -->
+                                <div class="flex items-center gap-4 mb-1 text-[10px] text-slate-600 font-medium shrink-0">
+                                    <div class="flex items-center gap-1">
+                                        <div class="w-4 h-3 rounded bg-purple-100 border border-purple-400"></div>
+                                        <span>MoE (256 experts)</span>
+                                    </div>
+                                    <div class="flex items-center gap-1">
+                                        <div class="w-4 h-3 rounded bg-slate-200 border border-slate-400"></div>
+                                        <span>Non-MoE</span>
+                                    </div>
+                                </div>
+
+                                <!-- Layers -->
+                                <div id="model-layers-5" class="flex-1 flex flex-col gap-0 min-h-0"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // Tab switching
+        function switchTab(index) {
+            document.querySelectorAll('.tab-btn').forEach((btn, i) => {
+                btn.classList.toggle('active', i === index);
+            });
+            document.querySelectorAll('.tab-panel').forEach((panel, i) => {
+                panel.classList.toggle('active', i === index);
+            });
+        }
+
+        // Generate MoE layers for multiple tabs
+        function generateLayers(containerId, splitLayers = false, expertOffload = false, quantMode = false) {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+
+            // Normal mode: ~11 layers fit. QuantMode: ~16 layers fit.
+            const vramThreshold = quantMode ? 16 : 11;
+            // In expert offload mode: only 7 layers have experts in VRAM
+            const expertVramThreshold = 7;
+
+            // Add legend based on mode
+            if (quantMode) {
+                const legend = document.createElement('div');
+                legend.className = 'flex flex-col gap-0.5 mb-1 text-[10px] text-slate-600 font-medium shrink-0';
+                legend.innerHTML = `
+                    <div class="flex items-center gap-3 flex-wrap">
+                        <div class="flex items-center gap-1">
+                            <div class="w-4 h-3 rounded bg-blue-600 border border-blue-700"></div>
+                            <span class="text-blue-700 font-bold">Non-MoE (Attn) — все 40 сл. на GPU</span>
+                        </div>
+                        <div class="flex items-center gap-1">
+                            <div class="w-4 h-3 rounded bg-cyan-100 border border-cyan-400" style="background-image:radial-gradient(circle,#0ea5e9 1px,transparent 1px);background-size:4px 4px"></div>
+                            <span>Experts L0–L11 на GPU (INT8 KV освободил место)</span>
+                        </div>
+                        <div class="flex items-center gap-1">
+                            <div class="w-4 h-3 rounded bg-orange-100 border border-orange-400" style="background-image:radial-gradient(circle,#f97316 1px,transparent 1px);background-size:4px 4px"></div>
+                            <span>Experts L12–L39 на CPU/RAM</span>
+                        </div>
+                    </div>`;
+                container.appendChild(legend);
+            } else if (expertOffload) {
+                const legend = document.createElement('div');
+                legend.className = 'flex flex-col gap-0.5 mb-1 text-[10px] text-slate-600 font-medium shrink-0';
+                legend.innerHTML = `
+                    <div class="flex items-center gap-3 flex-wrap">
+                        <div class="flex items-center gap-1">
+                            <div class="w-4 h-3 rounded bg-blue-600 border border-blue-700"></div>
+                            <span class="text-blue-700 font-bold">Non-MoE (Attn) — все 40 сл. на GPU</span>
+                        </div>
+                        <div class="flex items-center gap-1">
+                            <div class="w-4 h-3 rounded bg-cyan-100 border border-cyan-400" style="background-image:radial-gradient(circle,#0ea5e9 1px,transparent 1px);background-size:4px 4px"></div>
+                            <span>Experts L0–L6 на GPU</span>
+                        </div>
+                        <div class="flex items-center gap-1">
+                            <div class="w-4 h-3 rounded bg-orange-100 border border-orange-400" style="background-image:radial-gradient(circle,#f97316 1px,transparent 1px);background-size:4px 4px"></div>
+                            <span>Experts L7–L39 на CPU/RAM</span>
+                        </div>
+                    </div>`;
+                container.appendChild(legend);
+            } else if (splitLayers) {
+                const legend = document.createElement('div');
+                legend.className = 'flex flex-wrap items-center gap-x-4 gap-y-1 mb-1 text-[10px] text-slate-600 font-medium shrink-0';
+                legend.innerHTML = `
+                    <div class="flex items-center gap-1">
+                        <div class="w-4 h-3 rounded bg-cyan-100 border border-cyan-400" style="background-image:radial-gradient(circle,#0ea5e9 1px,transparent 1px);background-size:4px 4px"></div>
+                        <span class="text-cyan-700 font-bold">MoE</span>
+                        <span>+</span>
+                        <div class="w-4 h-3 rounded bg-blue-600 border border-blue-700"></div>
+                        <span class="text-blue-700 font-bold">Non-MoE</span>
+                        <span>L0–L10 → VRAM</span>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <div class="w-4 h-3 rounded bg-orange-100 border border-orange-400" style="background-image:radial-gradient(circle,#f97316 1px,transparent 1px);background-size:4px 4px"></div>
+                        <span>MoE</span>
+                        <span>+</span>
+                        <div class="w-4 h-3 rounded bg-slate-100 border border-slate-400" style="background-image:repeating-linear-gradient(45deg,#f1f5f9 0px,#f1f5f9 2px,#e2e8f0 2px,#e2e8f0 4px)"></div>
+                        <span>Non-MoE</span>
+                        <span>L11–L39 → RAM</span>
+                    </div>`;
+                container.appendChild(legend);
+            } else {
+                // Not loaded (Tab 0: Architecture)
+                const legend = document.createElement('div');
+                legend.className = 'flex items-center gap-3 mb-1 text-[10px] text-slate-600 font-medium shrink-0';
+                legend.innerHTML = `
+                    <div class="flex items-center gap-1">
+                        <div class="w-4 h-3 rounded bg-slate-100 border border-slate-300" style="background-image:radial-gradient(circle,#94a3b8 1px,transparent 1px);background-size:4px 4px"></div>
+                        <span class="text-slate-500">MoE (Не загружено)</span>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <div class="w-4 h-3 rounded bg-slate-200 border border-slate-300" style="background-image:repeating-linear-gradient(45deg,#e2e8f0 0px,#e2e8f0 2px,#cbd5e1 2px,#cbd5e1 4px)"></div>
+                        <span class="text-slate-500">Non-MoE (Не загружено)</span>
+                    </div>`;
+                container.appendChild(legend);
+            }
+
+            for (let i = 39; i >= 0; i--) {
+                const layerDiv = document.createElement('div');
+                layerDiv.className = 'flex items-center gap-2 group flex-1 min-h-0';
+                
+                let moeOnVram, nonMoeOnVram;
+
+                if (quantMode) {
+                    // All non-MoE on VRAM, 12 layers' experts on VRAM (due to free KV Cache space)
+                    nonMoeOnVram = true;
+                    moeOnVram = i < 12;
+                } else if (expertOffload) {
+                    // In expert offload: all non-MoE on VRAM, only 7 layers' experts on VRAM
+                    nonMoeOnVram = true;
+                    moeOnVram = i < expertVramThreshold;
+                } else if (splitLayers) {
+                    // Normal split: whole layer goes to VRAM or RAM
+                    const onVram = i < vramThreshold;
+                    moeOnVram = onVram;
+                    nonMoeOnVram = onVram;
+                } else {
+                    moeOnVram = false;
+                    nonMoeOnVram = false;
+                }
+
+                // Check if model is not loaded (Tab 0: Architecture)
+                const isNotLoaded = !splitLayers && !expertOffload && !quantMode;
+
+                const label = document.createElement('span');
+                label.className = 'text-[9px] font-mono w-10 text-right group-hover:text-slate-600 transition-colors shrink-0 leading-none ' + ((moeOnVram && nonMoeOnVram) ? 'text-blue-500' : 'text-slate-400');
+                label.textContent = `L${i}`;
+
+                const partsContainer = document.createElement('div');
+                partsContainer.className = 'flex-1 flex gap-px h-full';
+
+                // MoE part
+                const moePart = document.createElement('div');
+                if (isNotLoaded) {
+                    // Neutral grey for unloaded model
+                    moePart.className = 'flex-[3] rounded-l relative overflow-hidden transition-colors border border-slate-200 group-hover:border-slate-400';
+                    moePart.style.backgroundImage = `radial-gradient(circle, #94a3b8 1px, transparent 1px)`;
+                    moePart.style.backgroundSize = '4px 4px';
+                    moePart.style.backgroundColor = '#f1f5f9';
+                    moePart.title = 'MoE: 256 experts (Not loaded)';
+                } else if (moeOnVram) {
+                    moePart.className = 'flex-[3] rounded-l relative overflow-hidden transition-colors border border-cyan-300 group-hover:border-cyan-500';
+                    moePart.style.backgroundImage = `radial-gradient(circle, #0ea5e9 1px, transparent 1px)`;
+                    moePart.style.backgroundSize = '4px 4px';
+                    moePart.style.backgroundColor = '#cffafe';
+                    moePart.title = 'MoE: 256 experts (VRAM)';
+                } else {
+                    moePart.className = 'flex-[3] rounded-l relative overflow-hidden transition-colors border border-orange-200 group-hover:border-orange-400';
+                    moePart.style.backgroundImage = `radial-gradient(circle, #f97316 1px, transparent 1px)`;
+                    moePart.style.backgroundSize = '4px 4px';
+                    moePart.style.backgroundColor = '#ffedd5';
+                    moePart.title = 'MoE: 256 experts (RAM)';
+                }
+
+                // Non-MoE part — bright solid blue if on VRAM (GPU), grey if on RAM, neutral if not loaded
+                const nonMoePart = document.createElement('div');
+                if (isNotLoaded) {
+                    // Neutral grey for unloaded model
+                    nonMoePart.className = 'flex-1 rounded-r relative overflow-hidden transition-colors border border-slate-200 group-hover:border-slate-400';
+                    nonMoePart.style.backgroundColor = '#f1f5f9';
+                    nonMoePart.style.backgroundImage = 'repeating-linear-gradient(45deg, #e2e8f0 0px, #e2e8f0 2px, #cbd5e1 2px, #cbd5e1 4px)';
+                    nonMoePart.title = 'Non-MoE (Not loaded)';
+                } else if (nonMoeOnVram) {
+                    nonMoePart.className = 'flex-1 rounded-r relative overflow-hidden transition-colors border border-blue-500 group-hover:border-blue-700';
+                    nonMoePart.style.backgroundColor = '#2563eb';
+                    nonMoePart.style.backgroundImage = 'none';
+                    nonMoePart.title = 'Non-MoE (VRAM — GPU)';
+                } else {
+                    nonMoePart.className = 'flex-1 rounded-r relative overflow-hidden transition-colors border border-slate-200 group-hover:border-slate-400';
+                    nonMoePart.style.backgroundColor = '';
+                    nonMoePart.style.backgroundImage = 'repeating-linear-gradient(45deg, #f1f5f9 0px, #f1f5f9 2px, #e2e8f0 2px, #e2e8f0 4px)';
+                    nonMoePart.title = 'Non-MoE (RAM)';
+                }
+
+                if (i === 39 || i === 0) {
+                    const lbl = document.createElement('span');
+                    lbl.className = 'absolute inset-0 flex items-center justify-center text-[6px] font-mono pointer-events-none ' + (nonMoeOnVram ? 'text-white font-bold' : 'text-slate-400');
+                    lbl.textContent = nonMoeOnVram ? 'GPU' : 'non-MoE';
+                    nonMoePart.style.position = 'relative';
+                    nonMoePart.appendChild(lbl);
+                }
+
+                partsContainer.appendChild(moePart);
+                partsContainer.appendChild(nonMoePart);
+                layerDiv.appendChild(label);
+                layerDiv.appendChild(partsContainer);
+                container.appendChild(layerDiv);
+            }
+        }
+
+        // Initialize layers
+        generateLayers('model-layers-0', false, false, false); // Tab 0: no split
+        generateLayers('model-layers-1', true, false, false);  // Tab 1: RAM + VRAM split
+        generateLayers('model-layers-2', true, false, false);  // Tab 2: RAM + VRAM split
+        generateLayers('model-layers-3', false, true, false);  // Tab 3: expert offload
+        generateLayers('model-layers-4', false, true, false);  // Tab 4: Flash Attention (same layout as expert offload)
+        generateLayers('model-layers-5', true, false, true);   // Tab 5: KV Cache Quantization (16 -> 8 bit)
+    </script>
+</body>
+</html>
