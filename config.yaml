@@ -1,0 +1,36 @@
+model:
+  default: Qwen3.6-35B-A3B-Q4_K_M.gguf
+  provider: custom
+  base_url: http://127.0.0.1:8080/v1
+tts:
+  provider: openai
+  openai:
+    model: gpt-4o-mini-tts
+    voice: fable
+    base_url: http://127.0.0.1:8888/v1
+    api_key: your_api_key_here
+    speed: 1.0
+stt:
+  enabled: true
+  provider: openai
+  openai:
+    model: gigaam
+    base_url: http://127.0.0.1:9007/v1
+    api_key: test
+voice:
+  record_key: ctrl+b
+  max_recording_seconds: 120
+  auto_tts: true
+  beep_enabled: true
+  silence_threshold: 200
+  silence_duration: 3.0
+  enabled: true
+platform_toolsets:
+  cli:
+  - browser
+  - code_execution
+  - file
+  - terminal
+onboarding:
+  seen:
+    openclaw_residue_cleanup: true

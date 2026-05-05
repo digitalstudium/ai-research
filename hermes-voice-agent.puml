@@ -1,0 +1,41 @@
+@startuml
+skinparam linetype ortho
+
+participant "Пользователь" as User
+participant "Локальный агент Hermes" as Hermes
+participant "Сервер STT" as STT
+participant "LLM Сервер" as LLM
+participant "Сервер TTS" as TTS
+
+' Шаг 1: Пользователь инициирует прослушивание
+User -> Hermes: Нажатие Ctrl+B (активация прослушивания)
+activate Hermes
+
+' Шаг 2: Пользователь говорит
+User -> Hermes: Речь (аудио)
+activate Hermes
+
+' Шаг 3: Агент отправляет аудио в STT
+Hermes -> STT: Передача аудио данных
+activate STT
+STT --> Hermes: Возврат текста (распознавание)
+deactivate STT
+
+' Шаг 4: Агент отправляет текст в LLM
+Hermes -> LLM: Отправка распознанного текста
+activate LLM
+LLM --> Hermes: Возврат сгенерированного текста (ответ)
+deactivate LLM
+
+' Шаг 5: Агент отправляет текст в TTS
+Hermes -> TTS: Передача текста для озвучивания
+activate TTS
+TTS --> Hermes: Возврат аудио данных
+deactivate TTS
+
+' Шаг 6: Агент озвучивает ответ пользователю
+Hermes -> User: Воспроизведение ответа (аудио)
+deactivate Hermes
+
+@enduml
+
